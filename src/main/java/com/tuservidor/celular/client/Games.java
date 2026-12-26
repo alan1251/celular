@@ -69,11 +69,14 @@ final class Games {
 
         private void cell(GuiGraphics g, int c, int color) {
             int cx = x + 10 + c % N * S, cy = y + 22 + c / N * S;
-            g.fill(cx, cy, cx + S - 1, cy + S - 1, color);
+            Ui.round(g, cx, cy, S, S, 3, color);
         }
 
         @Override void content(GuiGraphics g) {
-            g.fill(x + 10, y + 22, x + 10 + N * S, y + 22 + N * S, 0xFF000000);
+            for (int i = 0; i < N * N; i++) {
+                int cx = x + 10 + i % N * S, cy = y + 22 + i / N * S;
+                g.fill(cx, cy, cx + S, cy + S, (i % N + i / N) % 2 == 0 ? 0xFF15152A : 0xFF1C1C36);
+            }
             body.forEach(c -> cell(g, c, 0xFF55DD55));
             cell(g, food, 0xFFFF5555);
             text(g, (over ? "¡Perdiste! " : "") + "Puntos: " + (body.size() - 1), 184);
@@ -156,7 +159,7 @@ final class Games {
             for (int i = 0; i < 16; i++) {
                 int cx = x + 10 + i % 4 * 40, cy = y + 22 + i / 4 * 40;
                 int level = b[i] == 0 ? 0 : Integer.numberOfTrailingZeros(b[i]);
-                g.fill(cx, cy, cx + 38, cy + 38, b[i] == 0 ? 0xFF333344 : 0xFF000000 | 0xEE8833 - level * 0x000A02);
+                Ui.round(g, cx, cy, 38, 38, 6, b[i] == 0 ? 0xFF333344 : 0xFF000000 | 0xEE8833 - level * 0x000A02);
                 if (b[i] != 0) g.drawCenteredString(font, String.valueOf(b[i]), cx + 19, cy + 15, 0xFFFFFF);
             }
             text(g, "Puntos: " + score, 185);

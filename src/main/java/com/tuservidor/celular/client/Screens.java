@@ -26,12 +26,17 @@ final class Screens {
 
         @Override protected void init() {
             x = (width - W) / 2;
-            y = (height - H) / 2;
+            y = (height - H - 16) / 2 + 12; // deja lugar para la barra de estado
         }
 
         Button button(String text, int bx, int by, int w, Runnable action) {
-            return addRenderableWidget(Button.builder(Component.literal(text), b -> action.run())
-                    .bounds(x + bx, y + by, w, 18).build());
+            int color = switch (text) {
+                case "Colgar", "Rechazar" -> 0xFFE5484D;
+                case "Contestar", "Enviar", "Llamar" -> 0xFF2FA866;
+                case "< Inicio" -> 0xFF3A3A55;
+                default -> 0xFF5B5BD6;
+            };
+            return addRenderableWidget(new Ui.Flat(x + bx, y + by, w, 18, text, color, action));
         }
 
         void back() { button("< Inicio", 8, H - 24, 60, () -> go(new Home())); }
@@ -46,28 +51,53 @@ final class Screens {
 
         @Override public void render(GuiGraphics g, int mx, int my, float pt) {
             renderBackground(g);
-            g.fill(x - 5, y - 5, x + W + 5, y + H + 5, 0xFF111111);
-            g.fill(x, y, x + W, y + H, 0xFF1E3A5F);
-            text(g, title.getString(), 6);
+            Ui.round(g, x - 7, y - 14, W + 14, H + 20, 16, 0xFF8A8D99);
+            Ui.round(g, x - 5, y - 12, W + 10, H + 16, 14, 0xFF0B0B10);
+            g.fillGradient(x, y - 2, x + W, y + H, 0xFF2B2158, 0xFF12486B);
+            Ui.round(g, x, y - 10, W, 16, 8, 0xFF2B2158);
+            Ui.round(g, x + W / 2 - 22, y - 12, 44, 8, 3, 0xFF0B0B10);
+            g.drawString(font, clock(), x + 8, y - 7, 0xFFFFFF);
+            g.fill(x + W - 24, y - 6, x + W - 10, y, 0xFFFFFFFF);
+            g.fill(x + W - 10, y - 4, x + W - 8, y - 2, 0xFFFFFFFF);
+            g.fill(x + W - 23, y - 5, x + W - 14, y - 1, 0xFF2FA866);
+            text(g, title.getString(), 7);
             content(g);
             super.render(g, mx, my, pt);
+        }
+
+        /** Hora del mundo de Minecraft. */
+        private String clock() {
+            long t = (minecraft.level.getDayTime() + 6000) % 24000;
+            return String.format("%02d:%02d", t / 1000, t % 1000 * 60 / 1000);
         }
 
         @Override public boolean isPauseScreen() { return false; }
     }
 
     static class Home extends Base {
-        Home() { super("Mi Celular"); }
+        Home() { super(""); }
+
+        private void app(int col, int row, String name, int color, String[] art, Runnable action) {
+            addRenderableWidget(new Ui.App(x + 12 + col * 60, y + 14 + row * 56, name, color, art, action));
+        }
 
         @Override protected void init() {
             super.init();
-            button("Contactos", 10, 26, 160, () -> go(new Contacts(null)));
-            button("Cámara", 10, 48, 78, () -> Phone.takePhoto(false));
-            button("Selfie", 92, 48, 78, () -> Phone.takePhoto(true));
-            button("Fotos", 10, 70, 160, () -> go(new Gallery()));
-            button("Mi avatar", 10, 92, 160, () -> go(new Avatar()));
-            button("Viborita", 10, 122, 78, () -> go(new Games.Snake()));
-            button("2048", 92, 122, 78, () -> go(new Games.G2048()));
+            app(0, 0, "Chats", 0xFF2FA866, Ui.CHAT, () -> go(new Contacts(null)));
+            app(1, 0, "Cámara", 0xFF555B6E, Ui.CAMERA, () -> Phone.takePhoto(false));
+            app(2, 0, "Selfie", 0xFFD6409F, Ui.SELFIE, () -> Phone.takePhoto(true));
+            app(0, 1, "Fotos", 0xFFF2A007, Ui.PHOTOS, () -> go(new Gallery()));
+            app(1, 1, "Avatar", 0xFF3E8BFF, Ui.USER, () -> go(new Avatar()));
+            app(2, 1, "Viborita", 0xFF1F8A4C, Ui.SNAKE, () -> go(new Games.Snake()));
+            app(0, 2, "2048", 0xFFE8702A, Ui.NUM, () -> go(new Games.G2048()));
+        }
+
+        @Override void content(GuiGraphics g) {
+            String me = minecraft.player.getGameProfile().getName();
+            Ui.round(g, x + 10, y + H - 36, W - 20, 28, 10, 0x55000000);
+            Images.Tex a = Phone.avatars.get(me);
+            if (a != null) a.draw(g, x + 16, y + H - 32, 20, 20);
+            text(g, "Hola, " + me, H - 26);
         }
     }
 
@@ -129,7 +159,8 @@ final class Screens {
 
         @Override protected void init() {
             super.init();
-            input = new EditBox(font, x + 8, y + H - 46, 120, 18, Component.literal("Mensaje"));
+            input = new EditBox(font, x + 11, y + H - 41, 112, 10, Component.literal("Mensaje"));
+            input.setBordered(false);
             input.setMaxLength(200);
             addRenderableWidget(input);
             setInitialFocus(input);
@@ -155,12 +186,27 @@ final class Screens {
         }
 
         @Override void content(GuiGraphics g) {
-            var lines = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-            for (String s : Phone.chats.getOrDefault(name, List.of()))
-                lines.addAll(font.split(Component.literal(s), W - 16));
-            int from = Math.max(0, lines.size() - 14);
-            for (int i = from; i < lines.size(); i++)
-                g.drawString(font, lines.get(i), x + 8, y + 22 + (i - from) * 11, 0xFFFFFF);
+            Ui.round(g, x + 6, y + H - 46, 122, 18, 7, 0xFF15152A);
+            Images.Tex a = Phone.avatars.get(name);
+            if (a != null) a.draw(g, x + 8, y + 3, 16, 16);
+            List<String> all = Phone.chats.getOrDefault(name, List.of());
+            int top = y + 22, bottom = y + H - 50;
+            for (int i = all.size() - 1; i >= 0; i--) { // del más nuevo hacia arriba
+                String m = all.get(i);
+                boolean mine = m.startsWith("Yo: "), theirs = m.startsWith(name + ": ");
+                if (mine) m = m.substring(4);
+                else if (theirs) m = m.substring(name.length() + 2);
+                var lines = font.split(Component.literal(m), 118);
+                int bw = lines.stream().mapToInt(font::width).max().orElse(0) + 10;
+                int bh = lines.size() * 10 + 6;
+                bottom -= bh;
+                if (bottom < top) break;
+                int bx = mine ? x + W - 8 - bw : theirs ? x + 8 : x + (W - bw) / 2;
+                Ui.round(g, bx, bottom, bw, bh, 5, mine ? 0xFF2FA866 : theirs ? 0xFF4A4A68 : 0x66000000);
+                for (int k = 0; k < lines.size(); k++)
+                    g.drawString(font, lines.get(k), bx + 5, bottom + 4 + k * 10, 0xFFFFFF);
+                bottom -= 3;
+            }
         }
     }
 
@@ -279,7 +325,8 @@ final class Screens {
 
         @Override protected void init() {
             super.init();
-            url = new EditBox(font, x + 10, y + 130, 160, 18, Component.literal("URL"));
+            url = new EditBox(font, x + 16, y + 135, 148, 10, Component.literal("URL"));
+            url.setBordered(false);
             url.setMaxLength(500);
             setInitialFocus(url);
             addRenderableWidget(url);
@@ -327,6 +374,8 @@ final class Screens {
         }
 
         @Override void content(GuiGraphics g) {
+            Ui.round(g, x + 10, y + 130, 160, 18, 7, 0xFF15152A);
+            Ui.round(g, x + 54, y + 26, 72, 72, 12, 0x66000000);
             Images.Tex a = Phone.avatars.get(minecraft.player.getGameProfile().getName());
             if (a != null) a.draw(g, x + 58, y + 30, 64, 64);
             text(g, status, 110);
