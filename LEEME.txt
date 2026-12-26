@@ -1,0 +1,25 @@
+CELULAR - mod para Minecraft 1.20.1 (Forge)
+
+COMPILAR (una sola vez, necesita internet)
+1. Instala Java 17 JDK (https://adoptium.net).
+2. Descomprime esta carpeta y abre una terminal dentro.
+3. Windows: gradlew.bat build      Mac/Linux: sh gradlew build
+4. El mod queda en build/libs/celular-1.20.1-1.0.0.jar
+
+INSTALAR
+Instala Forge 1.20.1 (47.x) y copia el .jar en la carpeta mods.
+Todos los jugadores y el servidor necesitan el mod.
+
+USAR
+Receta: 7 lingotes de hierro, 1 panel de cristal arriba al centro y
+1 redstone en el centro. También está en el modo creativo (Herramientas).
+Click derecho con el celular en la mano para abrirlo.
+Juegos: flechas o WASD.
+Las fotos quedan en la carpeta celular_fotos de Minecraft.
+
+NOTAS
+- Para mensajes y llamadas hacen falta 2 jugadores (servidor o LAN).
+- La voz usa el micrófono predeterminado del sistema. Usa auriculares.
+- La videollamada muestra la pantalla del juego del otro, unas 4 veces
+  por segundo. Puede bajar un poco los FPS.
+- Los chats se borran al salir del mundo.
