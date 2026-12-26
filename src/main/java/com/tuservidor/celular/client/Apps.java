@@ -246,33 +246,51 @@ final class Apps {
         private static final SoundEvent[] SONGS = {SoundEvents.MUSIC_DISC_CAT, SoundEvents.MUSIC_DISC_BLOCKS,
                 SoundEvents.MUSIC_DISC_CHIRP, SoundEvents.MUSIC_DISC_FAR, SoundEvents.MUSIC_DISC_MALL,
                 SoundEvents.MUSIC_DISC_STAL};
-        private static SoundInstance playing;
-        private static String title = "Nada sonando";
+        private static SoundInstance disc;
+        private EditBox url;
 
         Music() { super("Música"); }
 
         @Override protected void init() {
             super.init();
+            url = new EditBox(font, x + 16, y + 39, 148, 10, Component.literal("Enlace"));
+            url.setBordered(false);
+            url.setMaxLength(1000);
+            url.setValue(LinkPlayer.lastLink());
+            addRenderableWidget(url);
+            button("Reproducir", 10, 56, 100, () -> {
+                stopDisc();
+                LinkPlayer.play(url.getValue().trim());
+            });
+            button("Parar", 114, 56, 56, () -> { stopDisc(); LinkPlayer.stop(); });
+            button("Vol -", 10, 78, 50, () -> LinkPlayer.volume = Math.max(0, LinkPlayer.volume - 1));
+            button("Vol +", 120, 78, 50, () -> LinkPlayer.volume = Math.min(10, LinkPlayer.volume + 1));
             for (int i = 0; i < NAMES.length; i++) {
                 int n = i;
-                button(NAMES[i], 20, 40 + i * 22, 140, () -> {
-                    stop();
-                    playing = SimpleSoundInstance.forUI(SONGS[n], 1.0F, 1.0F);
-                    title = "Sonando: " + NAMES[n];
-                    minecraft.getSoundManager().play(playing);
+                button(NAMES[i], 10 + i % 2 * 82, 122 + i / 2 * 22, 78, () -> {
+                    stopDisc();
+                    LinkPlayer.stop();
+                    disc = SimpleSoundInstance.forUI(SONGS[n], 1.0F, 1.0F);
+                    LinkPlayer.status = "Disco: " + NAMES[n];
+                    minecraft.getSoundManager().play(disc);
                 });
             }
-            button("Parar", 108, H - 24, 64, this::stop);
             back();
         }
 
-        private void stop() {
-            if (playing != null) minecraft.getSoundManager().stop(playing);
-            playing = null;
-            title = "Nada sonando";
+        static void stopDisc() {
+            if (disc != null) net.minecraft.client.Minecraft.getInstance().getSoundManager().stop(disc);
+            disc = null;
         }
 
-        @Override void content(GuiGraphics g) { text(g, title, 25); }
+        @Override public void tick() { url.tick(); }
+
+        @Override void content(GuiGraphics g) {
+            text(g, LinkPlayer.status, 22);
+            Ui.round(g, x + 10, y + 34, 160, 18, 7, 0xFF15152A);
+            text(g, "Volumen " + LinkPlayer.volume, 83);
+            text(g, "Discos del juego", 106);
+        }
     }
 
     static class Options extends Screens.Base {

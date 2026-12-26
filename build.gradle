@@ -1,6 +1,7 @@
 plugins {
     id 'java'
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
 }
 group = 'com.tuservidor'
 version = '1.0.0'
@@ -13,6 +14,23 @@ minecraft {
         server { workingDirectory project.file('run-server'); args '--nogui'; mods { celular { source sourceSets.main } } }
     }
 }
-dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.3.0' }
+repositories { mavenCentral() }
+configurations {
+    shade
+    implementation.extendsFrom shade
+    minecraftLibrary.extendsFrom shade
+}
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+    shade 'javazoom:jlayer:1.0.1'
+}
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
-jar.finalizedBy 'reobfJar'
+jar { archiveClassifier = 'slim' }
+shadowJar {
+    archiveClassifier = ''
+    configurations = [project.configurations.shade]
+    relocate 'javazoom', 'com.tuservidor.celular.javazoom'
+}
+reobf { shadowJar {} }
+shadowJar.finalizedBy 'reobfShadowJar'
+assemble.dependsOn shadowJar

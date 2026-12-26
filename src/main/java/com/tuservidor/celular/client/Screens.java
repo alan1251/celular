@@ -89,8 +89,8 @@ final class Screens {
             super.init();
             if (page == 0) {
                 app(0, 0, "Chats", 0xFF2FA866, Ui.CHAT, () -> go(new Contacts(null)));
-                app(1, 0, "Cámara", 0xFF555B6E, Ui.CAMERA, () -> Phone.takePhoto(false));
-                app(2, 0, "Selfie", 0xFFD6409F, Ui.SELFIE, () -> Phone.takePhoto(true));
+                app(1, 0, "Cámara", 0xFF555B6E, Ui.CAMERA, () -> go(new CameraScreen(false)));
+                app(2, 0, "Selfie", 0xFFD6409F, Ui.SELFIE, () -> go(new CameraScreen(true)));
                 app(0, 1, "Fotos", 0xFFF2A007, Ui.PHOTOS, () -> go(new Gallery()));
                 app(1, 1, "Avatar", 0xFF3E8BFF, Ui.USER, () -> go(new Avatar()));
                 app(2, 1, "Música", 0xFFE5484D, Ui.MUSIC, () -> go(new Apps.Music()));
@@ -295,7 +295,9 @@ final class Screens {
             button(">", 140, 150, 30, () -> move(1));
             button("Compartir", 46, 150, 88, () -> {
                 byte[] data = read();
-                if (data != null) go(new Contacts(data));
+                var img = data == null ? null : Images.decode(data, 4096);
+                // Para enviar se achica: los paquetes del juego tienen un límite
+                if (img != null) go(new Contacts(Images.jpg(Images.scale(img, 320, img.getHeight() * 320 / img.getWidth()))));
             });
             back();
             load();
@@ -318,11 +320,15 @@ final class Screens {
         private void load() {
             if (shown != null) shown.close();
             byte[] data = read();
-            shown = data == null ? null : Images.texture(Images.decode(data, 640));
+            shown = data == null ? null : Images.texture(Images.decode(data, 4096));
         }
 
         @Override void content(GuiGraphics g) {
-            if (shown != null) shown.draw(g, x + 10, y + 40, 160, 90);
+            if (shown != null) {
+                float k = Math.min(160f / shown.w(), 100f / shown.h());
+                int w = (int) (shown.w() * k), h = (int) (shown.h() * k);
+                shown.draw(g, x + (W - w) / 2, y + 30 + (100 - h) / 2, w, h);
+            }
             text(g, photos.isEmpty() ? "Aún no hay fotos" : (index + 1) + " / " + photos.size(), 136);
         }
 

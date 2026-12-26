@@ -2,7 +2,9 @@ package com.tuservidor.celular.client;
 
 import com.tuservidor.celular.CelularMod;
 import com.tuservidor.celular.Net;
-import net.minecraft.client.CameraType;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -38,8 +40,6 @@ public class Phone {
 
     private static int ticks;
     private static boolean sendFrame;
-    private static int photoDelay = -1;
-    private static CameraType oldCamera;
 
     public static void open() {
         Minecraft.getInstance().setScreen(call == Call.NONE ? new Apps.Lock() : new Screens.InCall());
@@ -163,29 +163,22 @@ public class Phone {
         }
     }
 
-    static void takePhoto(boolean selfie) {
-        Minecraft mc = Minecraft.getInstance();
-        oldCamera = mc.options.getCameraType();
-        if (selfie) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        mc.setScreen(null);
-        photoDelay = 10;
-    }
-
     /** Se dispara después de dibujar el mundo y antes del HUD: la imagen sale sin menús. */
     @SubscribeEvent
     public static void capture(RenderGuiEvent.Pre e) {
-        boolean photo = photoDelay == 0;
-        if (!photo && !sendFrame) return;
         Minecraft mc = Minecraft.getInstance();
+        CameraScreen cam = mc.screen instanceof CameraScreen s ? s : null;
+        boolean photo = cam != null && cam.shoot;
+        if (!photo && !sendFrame) return;
         BufferedImage full;
         try (var n = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             full = Images.fromNative(n);
         }
         if (photo) {
-            photoDelay = -1;
-            mc.options.setCameraType(oldCamera);
-            byte[] data = Images.jpg(Images.scale(full, 320, 180));
-            if (savePhoto(data) != null) notice("¡Foto guardada!");
+            cam.shoot = false;
+            int w = Math.min(1280, full.getWidth());
+            BufferedImage shot = cam.finish(Images.scale(full, w, full.getHeight() * w / full.getWidth()));
+            if (savePhoto(Images.jpg(shot)) != null) notice("¡Foto guardada!");
         }
         if (sendFrame) {
             sendFrame = false;
@@ -193,11 +186,26 @@ public class Phone {
         }
     }
 
+    // Mientras la cámara está abierta no se ven el HUD ni la mano, y funciona el zoom
+    @SubscribeEvent
+    public static void hideHud(RenderGuiOverlayEvent.Pre e) {
+        if (Minecraft.getInstance().screen instanceof CameraScreen) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void hideHand(RenderHandEvent e) {
+        if (Minecraft.getInstance().screen instanceof CameraScreen) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void zoom(ViewportEvent.ComputeFov e) {
+        if (Minecraft.getInstance().screen instanceof CameraScreen) e.setFOV(e.getFOV() / CameraScreen.zoom);
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         ticks++;
-        if (photoDelay > 0) photoDelay--;
         if (Apps.Clock.alarm != 0 && System.currentTimeMillis() >= Apps.Clock.alarm) {
             Apps.Clock.alarm = 0;
             notice("¡Se acabó el tiempo!");
@@ -220,7 +228,8 @@ public class Phone {
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
         reset();
         sendFrame = false;
-        photoDelay = -1;
+        LinkPlayer.stop();
+        Apps.Music.stopDisc();
         chats.clear();
         unread = 0;
         Apps.Clock.alarm = 0;
