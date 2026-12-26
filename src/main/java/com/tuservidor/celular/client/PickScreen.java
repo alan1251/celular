@@ -32,7 +32,6 @@ final class PickScreen extends Screens.Base {
         url.setMaxLength(1000);
         url.setValue(typed);
         addRenderableWidget(url);
-        setInitialFocus(url);
         button("Usar enlace", 10, 128, 160, () -> load(url.getValue().trim(), null));
         button("Elegir archivo del PC", 10, 149, 160, this::browse);
         if (skin) {

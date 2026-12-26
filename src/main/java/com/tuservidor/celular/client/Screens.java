@@ -23,7 +23,7 @@ final class Screens {
         Base(String title) { super(Component.literal(title)); }
 
         @Override protected void init() {
-            x = (width - W) / 2;
+            x = width - W - 14;
             y = (height - H - 16) / 2 + 12; // deja lugar para la barra de estado
         }
 
@@ -48,7 +48,6 @@ final class Screens {
         void content(GuiGraphics g) { }
 
         @Override public void render(GuiGraphics g, int mx, int my, float pt) {
-            renderBackground(g);
             Ui.round(g, x - 7, y - 14, W + 14, H + 20, 16, 0xFF8A8D99);
             Ui.round(g, x - 5, y - 12, W + 10, H + 16, 14, 0xFF0B0B10);
             g.fillGradient(x, y - 2, x + W, y + H, Settings.top(), Settings.bottom());
@@ -61,6 +60,19 @@ final class Screens {
             text(g, title.getString(), 7);
             content(g);
             super.render(g, mx, my, pt);
+        }
+
+        /** Clic fuera de un cuadro de texto: se deja de escribir y se puede caminar. */
+        @Override public boolean mouseClicked(double mx, double my, int button) {
+            boolean used = super.mouseClicked(mx, my, button);
+            if (!used) setFocused(null);
+            return used;
+        }
+
+        @Override public boolean keyPressed(int key, int scan, int mods) {
+            // Espacio es para saltar, no para pulsar el último botón
+            if (key == 32 && !(getFocused() instanceof EditBox)) return true;
+            return super.keyPressed(key, scan, mods);
         }
 
         /** Hora del mundo de Minecraft. */
@@ -177,7 +189,6 @@ final class Screens {
             input.setBordered(false);
             input.setMaxLength(200);
             addRenderableWidget(input);
-            setInitialFocus(input);
             button("Enviar", 132, H - 46, 42, this::send);
             back();
             button("Llamar", 70, H - 24, 48, () -> Phone.startCall(name, false));
@@ -192,6 +203,7 @@ final class Screens {
             Net.toServer(Net.MSG, name, t.getBytes(StandardCharsets.UTF_8));
             Phone.addChat(name, "Yo: " + t);
             input.setValue("");
+            setFocused(null);
         }
 
         @Override public boolean keyPressed(int key, int scan, int mods) {

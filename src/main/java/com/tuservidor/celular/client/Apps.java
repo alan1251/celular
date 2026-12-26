@@ -123,7 +123,6 @@ final class Apps {
             input.setBordered(false);
             input.setMaxLength(28);
             addRenderableWidget(input);
-            setInitialFocus(input);
             button("Guardar", 130, H - 46, 46, this::add);
             for (int i = 0; i < Settings.notes.size() && i < 6; i++) {
                 int at = i;
