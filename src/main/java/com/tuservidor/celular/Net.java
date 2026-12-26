@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 
 /** Un solo paquete: tipo, nombre del otro jugador y datos. */
 public record Net(byte type, String peer, byte[] data) {
-    public static final byte MSG = 0, CALL = 1, ACCEPT = 2, HANGUP = 3, AUDIO = 4, VIDEO = 5, PHOTO = 6, AVATAR = 7;
+    public static final byte MSG = 0, CALL = 1, ACCEPT = 2, HANGUP = 3, AUDIO = 4, VIDEO = 5, PHOTO = 6, AVATAR = 7, SKIN = 8;
     /** Minecraft limita los paquetes del cliente a 32767 bytes. */
     public static final int MAX = 30000;
 

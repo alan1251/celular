@@ -8,8 +8,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
-import java.net.HttpURLConnection;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -92,7 +90,7 @@ final class Screens {
                 app(1, 0, "Cámara", 0xFF555B6E, Ui.CAMERA, () -> go(new CameraScreen(false)));
                 app(2, 0, "Selfie", 0xFFD6409F, Ui.SELFIE, () -> go(new CameraScreen(true)));
                 app(0, 1, "Fotos", 0xFFF2A007, Ui.PHOTOS, () -> go(new Gallery()));
-                app(1, 1, "Avatar", 0xFF3E8BFF, Ui.USER, () -> go(new Avatar()));
+                app(1, 1, "Avatar", 0xFF3E8BFF, Ui.USER, () -> go(new PickScreen(false)));
                 app(2, 1, "Música", 0xFFE5484D, Ui.MUSIC, () -> go(new Apps.Music()));
                 app(0, 2, "Reloj", 0xFF222233, Ui.CLOCK, () -> go(new Apps.Clock()));
                 app(1, 2, "Clima", 0xFF2D9CDB, Ui.WEATHER, () -> go(new Apps.Weather()));
@@ -103,6 +101,7 @@ final class Screens {
                 app(2, 0, "Brújula", 0xFF8A4FD6, Ui.COMPASS, () -> go(new Apps.Compass()));
                 app(0, 1, "Viborita", 0xFF1F8A4C, Ui.SNAKE, () -> go(new Games.Snake()));
                 app(1, 1, "2048", 0xFFB5651D, Ui.NUM, () -> go(new Games.G2048()));
+                app(2, 1, "Skin", 0xFF2AA7A0, Ui.SELFIE, () -> go(new PickScreen(true)));
             }
             button(page == 0 ? "Más >" : "< Volver", 50, H - 24, 80, () -> {
                 page = 1 - page;
@@ -335,71 +334,6 @@ final class Screens {
         @Override public void removed() {
             if (shown != null) shown.close();
             shown = null;
-        }
-    }
-
-    static class Avatar extends Base {
-        private EditBox url;
-        private volatile String status = "Pega un enlace PNG o JPG";
-
-        Avatar() { super("Mi avatar"); }
-
-        @Override protected void init() {
-            super.init();
-            url = new EditBox(font, x + 16, y + 135, 148, 10, Component.literal("URL"));
-            url.setBordered(false);
-            url.setMaxLength(500);
-            setInitialFocus(url);
-            addRenderableWidget(url);
-            button("Usar este avatar", 10, 154, 160, () -> download(url.getValue().trim()));
-            back();
-        }
-
-        @Override public void tick() { url.tick(); }
-
-        /** Solo tu PC descarga la URL; a los demás les llega la imagen pequeña. */
-        private void download(String link) {
-            status = "Descargando...";
-            var mc = minecraft;
-            Thread t = new Thread(() -> {
-                try {
-                    URI uri = URI.create(link);
-                    if (!"https".equals(uri.getScheme()) && !"http".equals(uri.getScheme()))
-                        throw new IOException("enlace");
-                    HttpURLConnection c = (HttpURLConnection) uri.toURL().openConnection();
-                    c.setConnectTimeout(8000);
-                    c.setReadTimeout(8000);
-                    c.setRequestProperty("User-Agent", "CelularMod/1.0");
-                    byte[] raw;
-                    try (var in = c.getInputStream()) {
-                        raw = in.readNBytes(5_000_001);
-                    }
-                    var img = raw.length > 5_000_000 ? null : Images.decode(raw, 4096);
-                    if (img == null) throw new IOException("imagen");
-                    byte[] small = Images.jpg(Images.scale(img, 64, 64));
-                    mc.execute(() -> {
-                        try {
-                            Files.write(Phone.avatarFile(), small);
-                            Net.toServer(Net.AVATAR, "", small);
-                            status = "¡Avatar actualizado!";
-                        } catch (IOException e) {
-                            status = "No se pudo guardar";
-                        }
-                    });
-                } catch (Exception e) {
-                    status = "No sirve ese enlace";
-                }
-            }, "celular-avatar");
-            t.setDaemon(true);
-            t.start();
-        }
-
-        @Override void content(GuiGraphics g) {
-            Ui.round(g, x + 10, y + 130, 160, 18, 7, 0xFF15152A);
-            Ui.round(g, x + 54, y + 26, 72, 72, 12, 0x66000000);
-            Images.Tex a = Phone.avatars.get(minecraft.player.getGameProfile().getName());
-            if (a != null) a.draw(g, x + 58, y + 30, 64, 64);
-            text(g, status, 110);
         }
     }
 }

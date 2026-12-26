@@ -16,12 +16,21 @@ public class Server {
     private static final Map<String, String> calls = new HashMap<>();   // en ambos sentidos
     private static final Map<String, byte[]> avatars = new HashMap<>();
 
+    private static final Map<String, byte[]> skins = new HashMap<>();
+
     static void receive(ServerPlayer from, Net p) {
         String me = from.getGameProfile().getName();
         if (p.type() == Net.AVATAR) {
             if (p.data().length > 12000) return;
             avatars.put(me, p.data());
             for (ServerPlayer o : from.server.getPlayerList().getPlayers()) Net.toPlayer(o, Net.AVATAR, me, p.data());
+            return;
+        }
+        if (p.type() == Net.SKIN) {
+            if (p.data().length > 24000) return;
+            if (p.data().length == 0) skins.remove(me);
+            else skins.put(me, p.data());
+            for (ServerPlayer o : from.server.getPlayerList().getPlayers()) Net.toPlayer(o, Net.SKIN, me, p.data());
             return;
         }
         if (p.type() == Net.HANGUP) { end(from, me); return; }
@@ -73,8 +82,10 @@ public class Server {
 
     @SubscribeEvent
     public static void join(PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p)
+        if (e.getEntity() instanceof ServerPlayer p) {
             avatars.forEach((n, d) -> Net.toPlayer(p, Net.AVATAR, n, d));
+            skins.forEach((n, d) -> Net.toPlayer(p, Net.SKIN, n, d));
+        }
     }
 
     @SubscribeEvent
@@ -87,5 +98,6 @@ public class Server {
         ringing.clear();
         calls.clear();
         avatars.clear();
+        skins.clear();
     }
 }

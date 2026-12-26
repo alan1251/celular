@@ -153,6 +153,7 @@ public class Phone {
                 if (frame != null) frame.close();
                 frame = Images.texture(img);
             }
+            case Net.SKIN -> Skins.receive(from, p.data());
             case Net.AVATAR -> {
                 BufferedImage img = Images.decode(p.data(), 64);
                 if (img == null) return;
@@ -206,6 +207,7 @@ public class Phone {
     public static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         ticks++;
+        Skins.apply();
         if (Apps.Clock.alarm != 0 && System.currentTimeMillis() >= Apps.Clock.alarm) {
             Apps.Clock.alarm = 0;
             notice("¡Se acabó el tiempo!");
@@ -219,8 +221,9 @@ public class Phone {
     public static void login(ClientPlayerNetworkEvent.LoggingIn e) {
         try {
             if (Files.exists(avatarFile())) Net.toServer(Net.AVATAR, "", Files.readAllBytes(avatarFile()));
+            if (Files.exists(Skins.file())) Net.toServer(Net.SKIN, "", Files.readAllBytes(Skins.file()));
         } catch (IOException ex) {
-            notice("No se pudo cargar tu avatar");
+            notice("No se pudo cargar tu avatar o skin");
         }
     }
 
@@ -231,6 +234,7 @@ public class Phone {
         LinkPlayer.stop();
         Apps.Music.stopDisc();
         chats.clear();
+        Skins.reset();
         unread = 0;
         Apps.Clock.alarm = 0;
         avatars.values().forEach(Images.Tex::close);
