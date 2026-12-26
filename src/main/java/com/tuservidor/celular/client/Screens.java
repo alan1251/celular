@@ -53,8 +53,8 @@ final class Screens {
             renderBackground(g);
             Ui.round(g, x - 7, y - 14, W + 14, H + 20, 16, 0xFF8A8D99);
             Ui.round(g, x - 5, y - 12, W + 10, H + 16, 14, 0xFF0B0B10);
-            g.fillGradient(x, y - 2, x + W, y + H, 0xFF2B2158, 0xFF12486B);
-            Ui.round(g, x, y - 10, W, 16, 8, 0xFF2B2158);
+            g.fillGradient(x, y - 2, x + W, y + H, Settings.top(), Settings.bottom());
+            Ui.round(g, x, y - 10, W, 16, 8, Settings.top());
             Ui.round(g, x + W / 2 - 22, y - 12, 44, 8, 3, 0xFF0B0B10);
             g.drawString(font, clock(), x + 8, y - 7, 0xFFFFFF);
             g.fill(x + W - 24, y - 6, x + W - 10, y, 0xFFFFFFFF);
@@ -66,7 +66,9 @@ final class Screens {
         }
 
         /** Hora del mundo de Minecraft. */
-        private String clock() {
+        net.minecraft.client.gui.Font font() { return font; }
+
+        String clock() {
             long t = (minecraft.level.getDayTime() + 6000) % 24000;
             return String.format("%02d:%02d", t / 1000, t % 1000 * 60 / 1000);
         }
@@ -77,27 +79,39 @@ final class Screens {
     static class Home extends Base {
         Home() { super(""); }
 
+        private static int page;
+
         private void app(int col, int row, String name, int color, String[] art, Runnable action) {
             addRenderableWidget(new Ui.App(x + 12 + col * 60, y + 14 + row * 56, name, color, art, action));
         }
 
         @Override protected void init() {
             super.init();
-            app(0, 0, "Chats", 0xFF2FA866, Ui.CHAT, () -> go(new Contacts(null)));
-            app(1, 0, "Cámara", 0xFF555B6E, Ui.CAMERA, () -> Phone.takePhoto(false));
-            app(2, 0, "Selfie", 0xFFD6409F, Ui.SELFIE, () -> Phone.takePhoto(true));
-            app(0, 1, "Fotos", 0xFFF2A007, Ui.PHOTOS, () -> go(new Gallery()));
-            app(1, 1, "Avatar", 0xFF3E8BFF, Ui.USER, () -> go(new Avatar()));
-            app(2, 1, "Viborita", 0xFF1F8A4C, Ui.SNAKE, () -> go(new Games.Snake()));
-            app(0, 2, "2048", 0xFFE8702A, Ui.NUM, () -> go(new Games.G2048()));
+            if (page == 0) {
+                app(0, 0, "Chats", 0xFF2FA866, Ui.CHAT, () -> go(new Contacts(null)));
+                app(1, 0, "Cámara", 0xFF555B6E, Ui.CAMERA, () -> Phone.takePhoto(false));
+                app(2, 0, "Selfie", 0xFFD6409F, Ui.SELFIE, () -> Phone.takePhoto(true));
+                app(0, 1, "Fotos", 0xFFF2A007, Ui.PHOTOS, () -> go(new Gallery()));
+                app(1, 1, "Avatar", 0xFF3E8BFF, Ui.USER, () -> go(new Avatar()));
+                app(2, 1, "Música", 0xFFE5484D, Ui.MUSIC, () -> go(new Apps.Music()));
+                app(0, 2, "Reloj", 0xFF222233, Ui.CLOCK, () -> go(new Apps.Clock()));
+                app(1, 2, "Clima", 0xFF2D9CDB, Ui.WEATHER, () -> go(new Apps.Weather()));
+                app(2, 2, "Ajustes", 0xFF6B7080, Ui.GEAR, () -> go(new Apps.Options()));
+            } else {
+                app(0, 0, "Calcu", 0xFFE8702A, Ui.CALC, () -> go(new Apps.Calculator()));
+                app(1, 0, "Notas", 0xFFD9A820, Ui.NOTE, () -> go(new Apps.Notes()));
+                app(2, 0, "Brújula", 0xFF8A4FD6, Ui.COMPASS, () -> go(new Apps.Compass()));
+                app(0, 1, "Viborita", 0xFF1F8A4C, Ui.SNAKE, () -> go(new Games.Snake()));
+                app(1, 1, "2048", 0xFFB5651D, Ui.NUM, () -> go(new Games.G2048()));
+            }
+            button(page == 0 ? "Más >" : "< Volver", 50, H - 24, 80, () -> {
+                page = 1 - page;
+                rebuildWidgets();
+            });
         }
 
         @Override void content(GuiGraphics g) {
-            String me = minecraft.player.getGameProfile().getName();
-            Ui.round(g, x + 10, y + H - 36, W - 20, 28, 10, 0x55000000);
-            Images.Tex a = Phone.avatars.get(me);
-            if (a != null) a.draw(g, x + 16, y + H - 32, 20, 20);
-            text(g, "Hola, " + me, H - 26);
+            if (Phone.unread > 0 && page == 0) text(g, "Sin leer: " + Phone.unread, 182);
         }
     }
 
@@ -114,6 +128,7 @@ final class Screens {
 
         @Override protected void init() {
             super.init();
+            if (photo == null) Phone.unread = 0;
             names.clear();
             String me = minecraft.player.getGameProfile().getName();
             minecraft.getConnection().getOnlinePlayers().forEach(p -> {

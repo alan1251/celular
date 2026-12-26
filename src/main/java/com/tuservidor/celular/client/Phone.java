@@ -33,6 +33,7 @@ public class Phone {
     static Call call = Call.NONE;
     static String peer = "";
     static boolean video, camera;
+    static int unread;
     static Images.Tex frame;
 
     private static int ticks;
@@ -41,7 +42,7 @@ public class Phone {
     private static CameraType oldCamera;
 
     public static void open() {
-        Minecraft.getInstance().setScreen(call == Call.NONE ? new Screens.Home() : new Screens.InCall());
+        Minecraft.getInstance().setScreen(call == Call.NONE ? new Apps.Lock() : new Screens.InCall());
     }
 
     static Path photoDir() { return FMLPaths.GAMEDIR.get().resolve("celular_fotos"); }
@@ -65,6 +66,7 @@ public class Phone {
     }
 
     private static void beep() {
+        if (Settings.silent) return;
         Minecraft.getInstance().getSoundManager()
                 .play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), 1.5F));
     }
@@ -111,6 +113,7 @@ public class Phone {
                 String t = new String(p.data(), StandardCharsets.UTF_8);
                 if (t.length() > 200) return;
                 addChat(from, from + ": " + t);
+                unread++;
                 notice("Mensaje de " + from + ": " + t);
                 beep();
             }
@@ -118,6 +121,7 @@ public class Phone {
                 BufferedImage img = Images.decode(p.data(), 640);
                 if (img == null) return;
                 savePhoto(Images.jpg(img));
+                unread++;
                 addChat(from, from + " te envió una foto (mira Fotos)");
                 notice(from + " te envió una foto");
                 beep();
@@ -194,6 +198,11 @@ public class Phone {
         if (e.phase != TickEvent.Phase.END) return;
         ticks++;
         if (photoDelay > 0) photoDelay--;
+        if (Apps.Clock.alarm != 0 && System.currentTimeMillis() >= Apps.Clock.alarm) {
+            Apps.Clock.alarm = 0;
+            notice("¡Se acabó el tiempo!");
+            beep();
+        }
         if (call == Call.RINGING && ticks % 30 == 0) beep();
         if (call == Call.ACTIVE && video && camera && ticks % 5 == 0) sendFrame = true; // 4 imágenes/s
     }
@@ -213,6 +222,8 @@ public class Phone {
         sendFrame = false;
         photoDelay = -1;
         chats.clear();
+        unread = 0;
+        Apps.Clock.alarm = 0;
         avatars.values().forEach(Images.Tex::close);
         avatars.clear();
     }
